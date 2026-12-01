@@ -1,10 +1,39 @@
+# Build & Gradle outputs
 .gradle/
 build/
-run/
 dist/
-*.iml
-.idea/
-.vscode/
-.DS_Store
 out/
 bin/
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# Minecraft dev run folders & logs
+run/
+logs/
+crash-reports/
+hs_err_pid*.log
+
+# Python scratch / helper scripts & caches
+*.py
+*.pyc
+__pycache__/
+.venv/
+venv/
+
+# IDE & editor files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.swp
+.env
