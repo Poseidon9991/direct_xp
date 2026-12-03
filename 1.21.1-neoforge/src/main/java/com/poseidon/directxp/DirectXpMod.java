@@ -12,6 +12,8 @@ public final class DirectXpMod {
 
     public DirectXpMod(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.COMMON, DirectXpConfig.SPEC);
+        modEventBus.addListener(DirectXpConfig::onConfigLoad);
+        modEventBus.addListener(DirectXpConfig::onConfigReload);
         NeoForge.EVENT_BUS.register(new DirectXpEvents());
     }
 }

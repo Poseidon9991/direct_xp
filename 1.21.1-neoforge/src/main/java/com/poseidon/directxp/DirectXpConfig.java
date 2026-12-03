@@ -1,11 +1,17 @@
 package com.poseidon.directxp;
 
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class DirectXpConfig {
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.BooleanValue ENABLED;
+    public static final ModConfigSpec.BooleanValue XP_GAIN_ENABLED;
+    public static final ModConfigSpec.BooleanValue MENDING_SUPPORT;
+    public static final ModConfigSpec.BooleanValue PLAY_XP_SOUND;
+    public static final ModConfigSpec.BooleanValue SHOW_ACTION_BAR_POPUP;
+
     public static final ModConfigSpec.BooleanValue DIRECT_MOB_XP;
     public static final ModConfigSpec.BooleanValue INCLUDE_TAMED_KILLS;
     public static final ModConfigSpec.IntValue KILL_ATTRIBUTION_WINDOW_TICKS;
@@ -21,9 +27,47 @@ public final class DirectXpConfig {
     public static final ModConfigSpec.DoubleValue ORB_PICKUP_RADIUS;
     public static final ModConfigSpec.BooleanValue CANCEL_ORPHAN_ORBS;
 
-    public static final ModConfigSpec.BooleanValue MENDING_SUPPORT;
-    public static final ModConfigSpec.BooleanValue PLAY_XP_SOUND;
-    public static final ModConfigSpec.BooleanValue SHOW_ACTION_BAR_POPUP;
+    public static final ModConfigSpec.DoubleValue GLOBAL_XP_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue MOB_KILL_XP_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue MINING_XP_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue COOKING_XP_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue FARMING_XP_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue FISHING_XP_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue TRADING_XP_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue BOTTLE_XP_MULTIPLIER;
+    public static final ModConfigSpec.DoubleValue OTHER_ACTIVITY_XP_MULTIPLIER;
+
+    // Cached primitives refreshed on config load/reload for zero-overhead hot-path reads
+    public static volatile boolean enabled = true;
+    public static volatile boolean xpGainEnabled = true;
+    public static volatile boolean mendingSupport = true;
+    public static volatile boolean playXpSound = true;
+    public static volatile boolean showActionBarPopup = false;
+
+    public static volatile boolean directMobXp = true;
+    public static volatile boolean includeTamedKills = true;
+    public static volatile int killAttributionWindowTicks = 100;
+    public static volatile boolean directDragonXp = true;
+
+    public static volatile boolean directXpBottles = true;
+    public static volatile boolean sneakUseWholeStack = true;
+    public static volatile int bottleXpMin = 3;
+    public static volatile int bottleXpMax = 11;
+    public static volatile boolean returnGlassBottle = false;
+
+    public static volatile boolean interceptAllXpOrbs = true;
+    public static volatile double orbPickupRadiusSq = 16.0D * 16.0D;
+    public static volatile boolean cancelOrphanOrbs = true;
+
+    public static volatile double globalXpMultiplier = 1.0D;
+    public static volatile double mobKillXpMultiplier = 1.0D;
+    public static volatile double miningXpMultiplier = 1.0D;
+    public static volatile double cookingXpMultiplier = 1.0D;
+    public static volatile double farmingXpMultiplier = 1.0D;
+    public static volatile double fishingXpMultiplier = 1.0D;
+    public static volatile double tradingXpMultiplier = 1.0D;
+    public static volatile double bottleXpMultiplier = 1.0D;
+    public static volatile double otherActivityXpMultiplier = 1.0D;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -31,6 +75,8 @@ public final class DirectXpConfig {
         b.push("general");
         ENABLED = b.comment("Master toggle for DirectXP.")
                 .define("enabled", true);
+        XP_GAIN_ENABLED = b.comment("Enable or disable all XP gain from any activity when DirectXP is active.")
+                .define("xpGainEnabled", true);
         MENDING_SUPPORT = b.comment("Repair Mending-enchanted gear with direct XP before adding remaining XP to the player's bar.")
                 .define("mendingSupport", true);
         PLAY_XP_SOUND = b.comment("Play a soft rate-limited XP pickup chime when gaining direct XP.")
@@ -72,9 +118,76 @@ public final class DirectXpConfig {
                 .define("cancelOrphanOrbs", true);
         b.pop();
 
+        b.push("multipliers");
+        GLOBAL_XP_MULTIPLIER = b.comment("Global multiplier applied to all XP gained through DirectXP (0.0 disables XP gain, 1.0 is vanilla).")
+                .defineInRange("globalXpMultiplier", 1.0D, 0.0D, 100.0D);
+        MOB_KILL_XP_MULTIPLIER = b.comment("Multiplier for XP gained from killing mobs and bosses.")
+                .defineInRange("mobKillXpMultiplier", 1.0D, 0.0D, 100.0D);
+        MINING_XP_MULTIPLIER = b.comment("Multiplier for XP gained from mining blocks (ores, spawners, sculk, etc.).")
+                .defineInRange("miningXpMultiplier", 1.0D, 0.0D, 100.0D);
+        COOKING_XP_MULTIPLIER = b.comment("Multiplier for XP gained from smelting/cooking in furnaces, smokers, and blast furnaces.")
+                .defineInRange("cookingXpMultiplier", 1.0D, 0.0D, 100.0D);
+        FARMING_XP_MULTIPLIER = b.comment("Multiplier for XP gained from farming activities (animal breeding, modded crop XP).")
+                .defineInRange("farmingXpMultiplier", 1.0D, 0.0D, 100.0D);
+        FISHING_XP_MULTIPLIER = b.comment("Multiplier for XP gained from fishing.")
+                .defineInRange("fishingXpMultiplier", 1.0D, 0.0D, 100.0D);
+        TRADING_XP_MULTIPLIER = b.comment("Multiplier for XP gained from villager trading.")
+                .defineInRange("tradingXpMultiplier", 1.0D, 0.0D, 100.0D);
+        BOTTLE_XP_MULTIPLIER = b.comment("Multiplier for XP gained from Bottles o' Enchanting and modded XP items.")
+                .defineInRange("bottleXpMultiplier", 1.0D, 0.0D, 100.0D);
+        OTHER_ACTIVITY_XP_MULTIPLIER = b.comment("Multiplier for XP gained from any other activity (grindstone, modded sources, etc.).")
+                .defineInRange("otherActivityXpMultiplier", 1.0D, 0.0D, 100.0D);
+        b.pop();
+
         SPEC = b.build();
     }
 
     private DirectXpConfig() {
+    }
+
+    public static void onConfigLoad(ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            bake();
+        }
+    }
+
+    public static void onConfigReload(ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            bake();
+        }
+    }
+
+    public static void bake() {
+        enabled = ENABLED.get();
+        xpGainEnabled = XP_GAIN_ENABLED.get();
+        mendingSupport = MENDING_SUPPORT.get();
+        playXpSound = PLAY_XP_SOUND.get();
+        showActionBarPopup = SHOW_ACTION_BAR_POPUP.get();
+
+        directMobXp = DIRECT_MOB_XP.get();
+        includeTamedKills = INCLUDE_TAMED_KILLS.get();
+        killAttributionWindowTicks = KILL_ATTRIBUTION_WINDOW_TICKS.get();
+        directDragonXp = DIRECT_DRAGON_XP.get();
+
+        directXpBottles = DIRECT_XP_BOTTLES.get();
+        sneakUseWholeStack = SNEAK_USE_WHOLE_STACK.get();
+        bottleXpMin = BOTTLE_XP_MIN.get();
+        bottleXpMax = BOTTLE_XP_MAX.get();
+        returnGlassBottle = RETURN_GLASS_BOTTLE.get();
+
+        interceptAllXpOrbs = INTERCEPT_ALL_XP_ORBS.get();
+        double r = ORB_PICKUP_RADIUS.get();
+        orbPickupRadiusSq = r * r;
+        cancelOrphanOrbs = CANCEL_ORPHAN_ORBS.get();
+
+        globalXpMultiplier = GLOBAL_XP_MULTIPLIER.get();
+        mobKillXpMultiplier = MOB_KILL_XP_MULTIPLIER.get();
+        miningXpMultiplier = MINING_XP_MULTIPLIER.get();
+        cookingXpMultiplier = COOKING_XP_MULTIPLIER.get();
+        farmingXpMultiplier = FARMING_XP_MULTIPLIER.get();
+        fishingXpMultiplier = FISHING_XP_MULTIPLIER.get();
+        tradingXpMultiplier = TRADING_XP_MULTIPLIER.get();
+        bottleXpMultiplier = BOTTLE_XP_MULTIPLIER.get();
+        otherActivityXpMultiplier = OTHER_ACTIVITY_XP_MULTIPLIER.get();
     }
 }

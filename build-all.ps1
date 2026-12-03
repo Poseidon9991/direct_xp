@@ -3,17 +3,24 @@ $root = $PSScriptRoot
 $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
-Write-Host "=== Building DirectXP 1.20.1 (Forge) ==="
-Push-Location (Join-Path $root "1.20.1-forge")
-.\gradlew.bat build
-Copy-Item -Force "build\libs\directxp-1.20.1-*.jar" $dist
-Pop-Location
+$targets = @(
+    @{ Dir = "1.18.2-forge";    Label = "1.18.2 (Forge)";    Pattern = "directxp-1.18.2-*.jar" },
+    @{ Dir = "1.19.2-forge";    Label = "1.19.2 (Forge)";    Pattern = "directxp-1.19.2-*.jar" },
+    @{ Dir = "1.20.1-forge";    Label = "1.20.1 (Forge)";    Pattern = "directxp-1.20.1-*.jar" },
+    @{ Dir = "1.21.1-neoforge"; Label = "1.21.1 (NeoForge)"; Pattern = "directxp-1.21.1-*.jar" },
+    @{ Dir = "1.21.4-neoforge"; Label = "1.21.4 (NeoForge)"; Pattern = "directxp-1.21.4-*.jar" }
+)
 
-Write-Host "=== Building DirectXP 1.21.1 (NeoForge) ==="
-Push-Location (Join-Path $root "1.21.1-neoforge")
-.\gradlew.bat build
-Copy-Item -Force "build\libs\directxp-1.21.1-*.jar" $dist
-Pop-Location
+foreach ($t in $targets) {
+    Write-Host "=== Building DirectXP $($t.Label) ==="
+    Push-Location (Join-Path $root $t.Dir)
+    try {
+        .\gradlew.bat build
+        Copy-Item -Force "build\libs\$($t.Pattern)" $dist
+    } finally {
+        Pop-Location
+    }
+}
 
 Write-Host "=== Output JARs ==="
 Get-ChildItem $dist -Filter "*.jar" | Select-Object Name, Length, LastWriteTime

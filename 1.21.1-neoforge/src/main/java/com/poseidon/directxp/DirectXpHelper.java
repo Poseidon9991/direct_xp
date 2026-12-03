@@ -32,18 +32,39 @@ public final class DirectXpHelper {
         LAST_SOUND_TICK.clear();
     }
 
+    public static void clearPlayerState(UUID playerId) {
+        LAST_SOUND_TICK.remove(playerId);
+    }
+
+    public static int scaleXp(int baseXp, double activityMultiplier, RandomSource rng) {
+        if (!DirectXpConfig.xpGainEnabled || baseXp <= 0) {
+            return 0;
+        }
+        double totalMultiplier = DirectXpConfig.globalXpMultiplier * activityMultiplier;
+        if (totalMultiplier <= 0.0D) {
+            return 0;
+        }
+        if (totalMultiplier == 1.0D) {
+            return baseXp;
+        }
+        double scaled = baseXp * totalMultiplier;
+        int whole = (int) Math.floor(scaled);
+        double frac = scaled - whole;
+        if (frac > 0.0D && rng.nextDouble() < frac) {
+            whole++;
+        }
+        return whole;
+    }
+
     public static void grantXp(ServerPlayer player, int amount) {
-        if (player == null || amount <= 0 || !player.isAlive() || player.isSpectator()) {
+        if (!DirectXpConfig.xpGainEnabled || player == null || amount <= 0 || !player.isAlive() || player.isSpectator()) {
             return;
         }
-        int remaining = amount;
-        if (DirectXpConfig.MENDING_SUPPORT.get()) {
-            remaining = repairMendingGear(player, remaining);
-        }
+        int remaining = DirectXpConfig.mendingSupport ? repairMendingGear(player, amount) : amount;
         if (remaining > 0) {
             player.giveExperiencePoints(remaining);
         }
-        if (DirectXpConfig.PLAY_XP_SOUND.get()) {
+        if (DirectXpConfig.playXpSound) {
             long now = player.level().getGameTime();
             Long prev = LAST_SOUND_TICK.get(player.getUUID());
             if (prev == null || now - prev >= 3L) {
@@ -60,7 +81,7 @@ public final class DirectXpHelper {
                 );
             }
         }
-        if (DirectXpConfig.SHOW_ACTION_BAR_POPUP.get()) {
+        if (DirectXpConfig.showActionBarPopup) {
             player.displayClientMessage(
                     Component.literal("+" + amount + " XP").withStyle(ChatFormatting.GREEN),
                     true
@@ -97,8 +118,8 @@ public final class DirectXpHelper {
     }
 
     public static int rollBottleXp(RandomSource rng) {
-        int min = DirectXpConfig.BOTTLE_XP_MIN.get();
-        int max = DirectXpConfig.BOTTLE_XP_MAX.get();
+        int min = DirectXpConfig.bottleXpMin;
+        int max = DirectXpConfig.bottleXpMax;
         if (max <= min) {
             return min;
         }
