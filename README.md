@@ -5,7 +5,6 @@
 <p align="center">
   <img src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/forge_vector.svg" alt="Supported on Forge" height="44">
   <img src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/supported/neoforge_vector.svg" alt="Supported on NeoForge" height="44">
-  <img src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/requires/minecraft_vector.svg" alt="Minecraft 1.18.2 - 1.21.4" height="44">
   <img src="https://img.shields.io/badge/MC-1.18.2%20%7C%201.19.2%20%7C%201.20.1%20%7C%201.21.1%20%7C%201.21.4-22c55e?style=for-the-badge" alt="Minecraft Versions" height="36">
   <img src="https://img.shields.io/badge/License-GPL--3.0-f59e0b?style=for-the-badge" alt="GPL-3.0 License" height="36">
 </p>
